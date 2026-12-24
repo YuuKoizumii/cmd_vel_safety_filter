@@ -1,0 +1,49 @@
+name: ROS 2 CI Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container:
+      image: ros:jazzy-ros-base
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build and test tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-colcon-common-extensions \
+            python3-pytest \
+            ros-jazzy-launch-ros
+
+      - name: Build package
+        run: |
+          mkdir -p /root/ros2_ws/src
+          cp -r "$GITHUB_WORKSPACE" /root/ros2_ws/src/cmd_vel_safety_filter
+          source /opt/ros/jazzy/setup.bash
+          cd /root/ros2_ws
+          colcon build --packages-select cmd_vel_safety_filter
+
+      - name: Run unit tests (colcon test)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source /root/ros2_ws/install/setup.bash
+          cd /root/ros2_ws
+          colcon test --packages-select cmd_vel_safety_filter
+          colcon test-result --verbose
+
+      - name: Run ROS 2 integration test (test.bash)
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source /root/ros2_ws/install/setup.bash
+          bash "$GITHUB_WORKSPACE/test/test.bash"
